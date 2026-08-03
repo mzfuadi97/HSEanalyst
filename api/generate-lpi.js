@@ -20,45 +20,41 @@ module.exports = async function handler(req, res) {
   const payload = req.body || {};
   const deskripsiSingkat = (payload.deskripsiSingkat || '').toString().slice(0, 2000);
   const jenisKejadian = payload.jenisKejadian || 'tidak disebutkan';
-  const lokasi = payload.lokasi || 'tidak disebutkan';
+  const departemen = payload.departemen || 'tidak disebutkan';
 
   if (!deskripsiSingkat.trim()) {
     return res.status(400).json({ error: 'deskripsiSingkat kosong.' });
   }
 
-  const prompt = `Kamu adalah investigator HSE/K3 berpengalaman di industri pertambangan Indonesia. Berdasarkan deskripsi singkat kejadian berikut, susun draft Laporan Penyelidikan Insiden (LPI) yang profesional dan sesuai kaidah investigasi K3 (bedakan penyebab langsung dari akar penyebab, gunakan pendekatan 5-Why untuk akar penyebab).
+  const prompt = `Kamu adalah investigator HSE/K3 berpengalaman di industri pertambangan Indonesia, mengisi formulir resmi "Laporan Penyelidikan Insiden/Kecelakaan". Berdasarkan deskripsi singkat kejadian berikut, susun isi laporan yang profesional dan sesuai kaidah investigasi K3.
+
+PENTING: kejadian ini boleh saja near miss atau ringan tanpa korban/kerusakan — tapi ANALISIS PENYEBAB (root cause, unsafe acting, unsafe condition, direct cause), KESIMPULAN, dan PICA tetap WAJIB diisi dengan analisis nyata berdasarkan deskripsi yang diberikan. Field-field itu TIDAK BOLEH dikosongkan atau diisi placeholder generik apapun tingkat keparahan kejadiannya — justru near miss adalah kesempatan investigasi paling penting untuk mencegah kejadian yang lebih parah. Hanya field korbanLuka, operasional, dan kerusakan yang boleh diisi "tidak ada" jika memang tidak relevan.
 
 Jenis kejadian: ${jenisKejadian}
-Lokasi (kosong berarti belum diisi user): ${lokasi || '(kosong)'}
+Departemen/area (kosong berarti belum diisi user): ${departemen || '(kosong)'}
 Deskripsi singkat dari pelapor: "${deskripsiSingkat}"
 
 Balas HANYA dengan JSON valid (tanpa markdown code fence, tanpa teks lain) mengikuti skema persis ini:
 {
-  "lokasi": "hanya isi field ini kalau lokasi di atas kosong DAN deskripsi menyebutkan lokasi secara eksplisit; kalau tidak, kosongkan string ini",
-  "pihakTerlibat": [
-    {"nama": "nama jika disebutkan eksplisit, kalau tidak disebutkan tulis 'Belum diketahui'", "jabatan": "jabatan/peran jika disebutkan, kalau tidak kosongkan", "dampak": "dampak/cedera terhadap orang ini jika disebutkan, kalau tidak kosongkan"}
-  ],
-  "kronologi": "narasi kronologis kejadian, 3-5 kalimat, bahasa Indonesia formal",
-  "tta": "Tindakan Tidak Aman (unsafe act) — apa yang dilakukan orang yang menyimpang dari cara aman, 1-2 kalimat",
-  "kta": "Kondisi Tidak Aman (unsafe condition) — kondisi lingkungan/alat/tempat kerja yang tidak aman, 1-2 kalimat",
-  "whyChain": [
-    "Why 1: jawaban atas 'kenapa kejadian ini terjadi', 1 kalimat singkat",
-    "Why 2: jawaban atas why 1, 1 kalimat singkat",
-    "Why 3: jawaban atas why 2, 1 kalimat singkat",
-    "Why 4: jawaban atas why 3, 1 kalimat singkat",
-    "Why 5 (akar masalah/basic cause — biasanya soal sistem: pelatihan, prosedur, pengawasan, desain): jawaban atas why 4, 1 kalimat singkat"
-  ],
+  "departemen": "hanya isi kalau departemen di atas kosong DAN deskripsi menyebutkan departemen/area secara eksplisit; kalau tidak, kosongkan string ini",
+  "kronologi": "narasi kronologis kejadian secara detail, 3-5 kalimat, bahasa Indonesia formal — ini untuk kolom INSIDEN/KECELAKAAN",
+  "korbanLuka": "nama/jabatan dan jenis cedera korban jika disebutkan; kalau tidak ada korban tulis 'Tidak ada korban luka'",
+  "operasional": "dampak terhadap operasional (gangguan, lama berhenti, dsb) jika disebutkan; kalau tidak ada tulis 'Tidak ada gangguan operasional yang signifikan'",
+  "kerusakan": "tingkat kerusakan properti/infrastruktur dan perkiraan dampaknya jika disebutkan; kalau tidak ada tulis 'Tidak ada kerusakan properti'",
+  "rootCause": "WAJIB DIISI — a) Penyebab dasar/root cause: akar masalah sistemik (pelatihan, prosedur, pengawasan, desain) yang membuat unsafe act/condition di bawah ini bisa terjadi, 1-2 kalimat konkret berdasarkan deskripsi",
+  "tta": "WAJIB DIISI — b) Tindakan tidak aman/unsafe acting: apa yang dilakukan orang yang menyimpang dari cara aman, 1-2 kalimat",
+  "kta": "WAJIB DIISI — c) Kondisi tidak aman/unsafe condition: kondisi lingkungan/alat/tempat kerja yang tidak aman, 1-2 kalimat",
+  "directCause": "WAJIB DIISI — II. Penyebab langsung/direct cause: gabungan unsafe act + unsafe condition yang bertemu secara langsung memicu kejadian ini, 1-2 kalimat (boleh mengulang inti dari tta+kta dalam satu kalimat kejadian, JANGAN dikosongkan)",
+  "kesimpulan": "WAJIB DIISI — kesimpulan investigasi yang mengaitkan direct cause dengan root cause, 2-3 kalimat",
   "pica": [
-    {"tindakan": "tindakan korektif konkret ke-1", "pic": "jabatan/peran yang paling masuk akal jadi penanggung jawab (bukan nama orang, karena tidak diketahui)", "target": ""},
-    {"tindakan": "tindakan korektif konkret ke-2", "pic": "...", "target": ""},
-    {"tindakan": "tindakan korektif konkret ke-3 (opsional, kalau relevan)", "pic": "...", "target": ""}
+    {"masalah": "masalah/temuan yang teridentifikasi ke-1 (WAJIB minimal 1 item, diturunkan dari rootCause di atas)", "tindakan": "tindakan korektif konkret ke-1", "pic": "jabatan/peran yang paling masuk akal jadi penanggung jawab (bukan nama orang)", "target": ""},
+    {"masalah": "masalah/temuan yang teridentifikasi ke-2 (opsional)", "tindakan": "tindakan korektif konkret ke-2", "pic": "...", "target": ""}
   ]
 }
 
-Array "pihakTerlibat" HARUS kosong ([]) kalau deskripsi tidak menyebutkan ada orang yang terlibat langsung (misalnya kejadian murni kerusakan alat tanpa orang disebut) — jangan mengarang nama.
+Array "pica" WAJIB berisi minimal 1 item — tidak boleh array kosong, bahkan untuk near miss.
 Field "target" di setiap item pica SELALU dikosongkan ("") — jangan mengarang tanggal, itu ranah investigator.
-Rantai 5-Why HARUS logis berurutan (tiap Why menjawab pertanyaan "kenapa" dari Why sebelumnya), dan Why 5 harus mengarah ke akar sistemik (bukan sekadar mengulang penyebab langsung).
-Kalau informasi di deskripsi singkat tidak cukup untuk menyimpulkan sesuatu dengan pasti, tulis dengan bahasa yang mengindikasikan itu perlu diverifikasi investigator (jangan mengarang detail spesifik seperti waktu pasti yang tidak disebutkan).`;
+Kalau detail spesifik (nama orang, waktu pasti) tidak disebutkan di deskripsi, jangan mengarang — tapi analisis penyebab (root cause/tta/kta/directCause/kesimpulan/pica) tetap harus diisi berdasarkan pola sebab-akibat yang sudah tersirat dari deskripsi yang ada, bukan dikosongkan hanya karena detail administratif belum lengkap.`;
 
   try {
     const geminiRes = await fetch(
@@ -68,7 +64,7 @@ Kalau informasi di deskripsi singkat tidak cukup untuk menyimpulkan sesuatu deng
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json' }
+          generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 2048 }
         })
       }
     );
@@ -97,6 +93,34 @@ Kalau informasi di deskripsi singkat tidak cukup untuk menyimpulkan sesuatu deng
       parsed = JSON.parse(cleanText);
     } catch (e) {
       return res.status(502).json({ error: 'Gagal parse JSON dari Gemini: ' + e.message, raw: text });
+    }
+
+    // Fallback: kalau Gemini mengembalikan string kosong/hilang untuk field naratif,
+    // isi dengan default yang jelas — supaya form tidak terlihat "gagal" padahal
+    // memang tidak ada apa-apa untuk dilaporkan di field itu.
+    const defaults = {
+      kronologi: '(AI tidak menghasilkan kronologi — isi manual berdasarkan deskripsi Anda)',
+      korbanLuka: 'Tidak ada korban luka',
+      operasional: 'Tidak ada gangguan operasional yang dilaporkan',
+      kerusakan: 'Tidak ada kerusakan properti/alat yang dilaporkan',
+      rootCause: '(perlu digali lebih lanjut oleh investigator)',
+      tta: '(perlu diverifikasi oleh investigator)',
+      kta: '(perlu diverifikasi oleh investigator)',
+      directCause: '(perlu diverifikasi oleh investigator)',
+      kesimpulan: '(perlu dilengkapi investigator setelah verifikasi lapangan)'
+    };
+    Object.keys(defaults).forEach(function (key) {
+      if (!parsed[key] || !String(parsed[key]).trim()) {
+        parsed[key] = defaults[key];
+      }
+    });
+    if (!Array.isArray(parsed.pica) || !parsed.pica.length) {
+      parsed.pica = [{
+        masalah: '(perlu dirumuskan investigator berdasarkan root cause di atas)',
+        tindakan: '(perlu dirumuskan investigator)',
+        pic: '',
+        target: ''
+      }];
     }
 
     return res.status(200).json(parsed);

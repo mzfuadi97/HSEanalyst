@@ -92,29 +92,33 @@ ke dashboard tetap sama sehingga dashboard.html tidak perlu diubah.
 {
   "deskripsiSingkat": "forklift menabrak rak material saat mundur di gudang...",
   "jenisKejadian": "Property Damage (PD)",
-  "lokasi": "Gudang material A"
+  "departemen": "Gudang material A"
 }
 ```
 
 **Backend balas** dengan JSON:
 ```json
 {
-  "lokasi": "",
-  "pihakTerlibat": [{"nama": "...", "jabatan": "...", "dampak": "..."}],
+  "departemen": "",
   "kronologi": "...",
-  "tta": "Tindakan Tidak Aman — ...",
-  "kta": "Kondisi Tidak Aman — ...",
-  "whyChain": ["Why 1...", "Why 2...", "Why 3...", "Why 4...", "Why 5 (akar masalah)..."],
+  "korbanLuka": "Tidak ada korban luka",
+  "operasional": "...",
+  "kerusakan": "...",
+  "rootCause": "...",
+  "tta": "...",
+  "kta": "...",
+  "directCause": "...",
+  "kesimpulan": "...",
   "pica": [
-    {"tindakan": "...", "pic": "jabatan/peran, bukan nama", "target": ""}
+    {"masalah": "...", "tindakan": "...", "pic": "jabatan/peran, bukan nama", "target": ""}
   ]
 }
 ```
 
-Field lain di form LPI (nomor laporan, tanggal, jenis kejadian, tanda tangan,
-serta tanggal target PICA) sengaja **tidak** digenerate AI — itu data faktual
-atau keputusan yang harus diisi manual oleh investigator, bukan sesuatu yang
-bisa "ditebak" dari deskripsi singkat.
+Field lain di form (nomor laporan, tanggal, tanda tangan/nama investigator, target
+tanggal PICA) sengaja **tidak** digenerate AI — itu data faktual atau keputusan yang
+harus diisi manual oleh investigator, bukan sesuatu yang bisa "ditebak" dari
+deskripsi singkat.
 
 ## Biaya & batas
 
