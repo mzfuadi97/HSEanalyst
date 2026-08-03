@@ -1,0 +1,6 @@
+{
+  "name": "hse-pdca-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend kecil (Vercel serverless function) yang meneruskan permintaan dashboard HSE ke Gemini Flash dengan API key tersimpan aman di server."
+}
