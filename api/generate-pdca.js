@@ -70,7 +70,7 @@ Balas HANYA dengan JSON valid (tanpa markdown code fence, tanpa teks lain) mengi
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 2048 }
+        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 8192 }
       })
     }
   );
@@ -110,7 +110,7 @@ Balas HANYA dengan JSON valid (tanpa markdown code fence, tanpa teks lain) mengi
     try {
       parsed = JSON.parse(cleanText);
     } catch (e) {
-      return res.status(502).json({ error: 'Gagal parse JSON dari Gemini: ' + e.message, raw: text });
+      return res.status(502).json({ error: 'Respons Gemini terpotong/tidak lengkap (kemungkinan kehabisan token limit) — coba klik Generate lagi. Detail teknis: ' + e.message, raw: text });
     }
 
     if (!parsed.interpretasi || !parsed.pdca) {
