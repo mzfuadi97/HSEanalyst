@@ -63,22 +63,33 @@ Balas HANYA dengan JSON valid (tanpa markdown code fence, tanpa teks lain) mengi
   }
 }`;
 
+  const callGemini = async () => fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 2048 }
+      })
+    }
+  );
+
   try {
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json' }
-        })
-      }
-    );
+    let geminiRes = await callGemini();
+    let retries = 0;
+    while (!geminiRes.ok && geminiRes.status === 503 && retries < 2) {
+      retries++;
+      await new Promise((r) => setTimeout(r, 1200 * retries));
+      geminiRes = await callGemini();
+    }
 
     if (!geminiRes.ok) {
       const errBody = await geminiRes.text();
-      return res.status(502).json({ error: 'Gemini API error (' + geminiRes.status + '): ' + errBody.slice(0, 300) });
+      const friendly = geminiRes.status === 503
+        ? 'Server Gemini sedang sibuk (bukan masalah di kode Anda) — sudah dicoba ulang otomatis 2x tapi tetap gagal. Coba klik Generate lagi sebentar lagi.'
+        : 'Gemini API error (' + geminiRes.status + '): ' + errBody.slice(0, 300);
+      return res.status(502).json({ error: friendly });
     }
 
     const data = await geminiRes.json();

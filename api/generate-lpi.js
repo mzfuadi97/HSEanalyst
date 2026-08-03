@@ -56,22 +56,33 @@ Array "pica" WAJIB berisi minimal 1 item — tidak boleh array kosong, bahkan un
 Field "target" di setiap item pica SELALU dikosongkan ("") — jangan mengarang tanggal, itu ranah investigator.
 Kalau detail spesifik (nama orang, waktu pasti) tidak disebutkan di deskripsi, jangan mengarang — tapi analisis penyebab (root cause/tta/kta/directCause/kesimpulan/pica) tetap harus diisi berdasarkan pola sebab-akibat yang sudah tersirat dari deskripsi yang ada, bukan dikosongkan hanya karena detail administratif belum lengkap.`;
 
+  const callGemini = async () => fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 2048 }
+      })
+    }
+  );
+
   try {
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 2048 }
-        })
-      }
-    );
+    let geminiRes = await callGemini();
+    let retries = 0;
+    while (!geminiRes.ok && geminiRes.status === 503 && retries < 2) {
+      retries++;
+      await new Promise((r) => setTimeout(r, 1200 * retries)); // 1.2s, lalu 2.4s
+      geminiRes = await callGemini();
+    }
 
     if (!geminiRes.ok) {
       const errBody = await geminiRes.text();
-      return res.status(502).json({ error: 'Gemini API error (' + geminiRes.status + '): ' + errBody.slice(0, 300) });
+      const friendly = geminiRes.status === 503
+        ? 'Server Gemini sedang sibuk (bukan masalah di kode Anda) — sudah dicoba ulang otomatis 2x tapi tetap gagal. Coba klik Generate lagi sebentar lagi.'
+        : 'Gemini API error (' + geminiRes.status + '): ' + errBody.slice(0, 300);
+      return res.status(502).json({ error: friendly });
     }
 
     const data = await geminiRes.json();
